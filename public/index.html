@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>WebSocket Chess Client</title>
+</head>
+<body>
+  <h1>WebSocket Chess</h1>
+
+  <input type="text" id="gameIdInput" placeholder="Game ID">
+  <button onclick="connect()">Join Game</button>
+
+  <br><br>
+  <button onclick="sendMove()">Send Move (e2e4)</button>
+
+  <pre id="log"></pre>
+
+  <script>
+    let socket = null;
+    let gameId = null;
+
+    function connect() {
+      gameId = document.getElementById('gameIdInput').value.trim();
+      if (!gameId) return alert("Enter a Game ID first!");
+
+      socket = new WebSocket("ws://localhost:3000");
+
+      socket.onopen = () => {
+        log("Connected to server via WebSocket");
+        socket.send(JSON.stringify({ type: "join", gameId }));
+      };
+
+      socket.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "move") {
+          log(`Opponent moved: ${msg.move}`);
+        }
+      };
+
+      socket.onclose = () => log("Disconnected from server");
+      socket.onerror = (err) => log("Error: " + err.message);
+    }
+
+    function sendMove() {
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        return alert("Connect to a game first!");
+      }
+
+      socket.send(JSON.stringify({
+        type: "move",
+        move: "e2e4"
+      }));
+
+      log("You moved: e2e4");
+    }
+
+    function log(text) {
+      document.getElementById('log').innerText += text + "\n";
+    }
+  </script>
+</body>
+</html>
